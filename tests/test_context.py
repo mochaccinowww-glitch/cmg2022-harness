@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 CLI = Path(__file__).resolve().parents[1] / "harness.py"
+sys.path.insert(0, str(CLI.parent))
 
 
 class ContextTest(unittest.TestCase):
@@ -42,3 +43,29 @@ class ContextTest(unittest.TestCase):
             self.assertEqual(summary["topics"]["fluid"]["next"], "Recalculate")
             self.assertEqual(summary["roles"], {"baseline": "trial"})
             self.assertEqual(summary["cases"], ["trial"])
+
+    def test_evidence_and_manifest_drift(self):
+        from types import SimpleNamespace
+        from harness import execute
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            def invoke(command, **kwargs):
+                return execute(SimpleNamespace(project=root, command=command, **kwargs))
+            invoke("init")
+            note = root / "STUDY.md"
+            values = dict(topic="review", kind="progress", summary="initial", next="review",
+                          case=[], evidence=["STUDY.md"])
+            first = invoke("checkpoint", base=0, **values)
+            note.write_text("New assumption", encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Evidence changed"):
+                invoke("context", topic="review", check=True, history=False)
+            second = invoke("checkpoint", base=1, **values)
+            self.assertNotEqual(first["evidence_sha256"], second["evidence_sha256"])
+            self.assertEqual(second["revision"], 2)
+            self.assertIn("verification", invoke("context", topic="review", check=True, history=False))
+            old = root / "context/review/00000001.json"
+            first.pop("evidence_sha256")
+            old.write_text(json.dumps(first), encoding="utf-8")
+            self.assertEqual(len(invoke("context", topic="review", history=True)), 2)
+            with self.assertRaisesRegex(ValueError, "predates"):
+                invoke("context", topic="review", history=True, check=True)
