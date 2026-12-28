@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "export-a",
+  "parent": null,
+  "entry": "export.csv",
+  "note": "Handmade export mapping fixture",
+  "files": {
+    "export.csv": "66a0a52a3dec6418beb1d859368a7ef47b2567a2be3a39fbd4c034f0a947ad42",
+    "mapping.json": "f004020a7f8446200082f0121e1613e7bdd281ee10221a051b8a23b47411827a"
+  }
+}
