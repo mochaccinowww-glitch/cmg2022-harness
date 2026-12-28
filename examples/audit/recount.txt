@@ -1,0 +1,3 @@
+Fictional reviewer exercise. From the first to the last frame the stored mass grew by 55 kg.
+Net supplied mass was (575 - 500) - (40 - 20) = 55 kg.
+The producer's surface gas/oil ratios were 100, 120, then undefined at shut-in.

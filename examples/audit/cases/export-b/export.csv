@@ -1,0 +1,4 @@
+elapsed_h,pressure,oil_hour,gas_hour,active,water,oil,gas,in_mass,out_mass,inventory
+240,28,0.1,10,BHP,30,70,0,0.5,0.02,0.6
+264,28.3,0.1,12,OIL,30,65,5,0.55,0.04,0.63
+288,28.5,0,0,SHUT,30,60,10,0.575,0.04,0.655

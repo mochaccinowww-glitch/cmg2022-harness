@@ -1,0 +1,3 @@
+Fictional reviewer exercise. The first frame is BHP controlled. The next frame has an oil-rate control.
+The observed GOR difference alone cannot isolate a change in reservoir transport across that switch.
+Both exports describe the same handmade series, so agreement only tests the mapping.

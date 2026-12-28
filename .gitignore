@@ -8,3 +8,14 @@ study/
 *.results
 *.lic
 .env
+/runs/
+/reviews/
+/context/
+/decisions/
+/registry/
+/cases/
+*.sr2
+*.irf
+*.mrf
+*.opju
+*.log

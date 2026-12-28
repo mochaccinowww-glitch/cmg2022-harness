@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "example": true,
+  "lead": "example-lead",
+  "question": "Do the two handmade exports represent the same measurements?",
+  "tier": "economy",
+  "children": 3,
+  "cases": {
+    "export-a": "78e4170e5b6114858ecc913688a590c54dda7c7821bf07075ea00c8205cdcbcd",
+    "export-b": "e6476814b5f1f924b832ec65e1a28444c6ee2311184634a3545ab6b9c81a296f"
+  },
+  "inputs": {},
+  "events": [
+    {
+      "at": "2025-01-01T09:00:00Z",
+      "action": "start",
+      "agent": "example-one",
+      "role": "recompute"
+    },
+    {
+      "at": "2025-01-01T09:01:00Z",
+      "action": "start",
+      "agent": "example-two",
+      "role": "challenge"
+    },
+    {
+      "at": "2025-01-01T09:02:00Z",
+      "action": "finish",
+      "agent": "example-one",
+      "status": "completed",
+      "method": "Recalculate from endpoint differences",
+      "result": "55 kg net component mass supplied",
+      "evidence": {
+        "recount.txt": "f88d3c8c7413c243bde5dd8f40e63e3fb827a7e16f3e1f4277c78c3cd9c43de2"
+      }
+    },
+    {
+      "at": "2025-01-01T09:03:00Z",
+      "action": "finish",
+      "agent": "example-two",
+      "status": "completed",
+      "method": "Check active control and denominators",
+      "result": "One controlled pressure and one undefined ratio",
+      "evidence": {
+        "challenge.txt": "9c1ba9c16d495413b1e789ccfefa9daa22a6a54c72f6a50c3af2b1cc6b42487d"
+      }
+    }
+  ],
+  "decision": "Mapping exercise only. Exclude shut-in GOR.",
+  "limitations": "Artificial data. No simulator or review agents ran in this example."
+}
