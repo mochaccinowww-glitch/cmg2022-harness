@@ -1,0 +1,5 @@
+# The registry verifies the original bytes of the teaching fixtures.
+examples/**/*.csv -text
+examples/starter/registry/*.json -text
+examples/starter/decisions/**/*.json -text
+examples/audit/** -text

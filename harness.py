@@ -14,7 +14,7 @@ VERSION = 1
 
 
 def case_id(value):
-    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", value):
         raise ValueError("Use a lowercase case ID with letters, digits, underscore or hyphen")
     if re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]", value):
         raise ValueError("Reserved Windows device name")
@@ -31,9 +31,25 @@ def digest(path):
 
 def directory(root, name):
     path = root / name
-    if path.resolve() != path:
-        raise ValueError(f"Linked location: {path}")
+    if path.resolve() != path or not path.is_relative_to(root):
+        raise ValueError(f"Linked or out-of-scope location: {path}")
     return path
+
+
+def evidence_path(root, ref):
+    if not isinstance(ref, str) or not ref.strip():
+        raise ValueError("Evidence requires a relative file name")
+    path = Path(ref)
+    if path.is_absolute() or path.drive or ".." in path.parts or (os.name != "nt" and "\\" in ref) or ":" in ref:
+        raise ValueError("Use a study-relative file path with / separators")
+    path = directory(root, ref)
+    if not path.is_file():
+        raise ValueError("Missing evidence: " + ref)
+    return path
+
+
+def evidence_hashes(root, refs):
+    return {ref: digest(evidence_path(root, ref)) for ref in refs}
 
 
 def snapshot(folder):
@@ -56,12 +72,17 @@ def record_path(root, name):
 
 def read(root, name):
     data = json.loads(record_path(root, name).read_text(encoding="utf8"))
-    if data["schema"] != VERSION or data["id"] != name:
+    if not isinstance(data, dict) or data["schema"] != VERSION or data["id"] != name:
         raise ValueError("Record identity or schema mismatch")
-    if data["entry"] not in data["files"] or any(
-            Path(p).is_absolute() or Path(p).drive or ".." in Path(p).parts
-            for p in data["files"]):
+    files = data["files"]
+    if not isinstance(files, dict) or not isinstance(data["entry"], str) or data["entry"] not in files:
         raise ValueError("Invalid case-relative manifest path")
+    for ref, fingerprint in files.items():
+        path = Path(ref)
+        if (not ref or path.is_absolute() or path.drive or ".." in path.parts or "\\" in ref or ":" in ref
+                or path.as_posix() != ref or not isinstance(fingerprint, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", fingerprint)):
+            raise ValueError("Invalid case-relative path or fingerprint in manifest")
     return data
 
 
@@ -97,10 +118,14 @@ def decision(root, args):
         verify(root, case_id(args.id))
         if not args.reason.strip():
             raise ValueError("A selection reason is required")
-        number = int(history[-1].stem) + 1 if history else 1
+        current = int(history[-1].stem) if history else 0
+        if getattr(args, "base", None) not in (None, current):
+            raise ValueError(f"Selection changed (now revision {current}); read it before retrying")
+        number = current + 1
         if number > 99999999:
             raise ValueError("Decision sequence exhausted")
         record = dict(role=args.role, revision=number, case=args.id,
+                      manifest_sha256=digest(record_path(root, args.id)),
                       reason=args.reason, utc=datetime.now(timezone.utc).isoformat())
         if history:
             record["previous_case"] = json.loads(history[-1].read_text(encoding="utf8"))["case"]
@@ -110,6 +135,8 @@ def decision(root, args):
         raise ValueError("No selection for role " + args.role)
     record = json.loads(history[-1].read_text(encoding="utf8"))
     name = case_id(record["case"])
+    if record.get("manifest_sha256") and digest(record_path(root, name)) != record["manifest_sha256"]:
+        raise ValueError("Selected case manifest changed: " + name)
     checked = verify(root, name)
     entry = read(root, name)["entry"]
     return dict(**record, entry=str(root / "cases" / name / entry), verification=checked)
@@ -141,6 +168,8 @@ def execute(args):
         if args.parent:
             read(root, args.parent)
         files = snapshot(folder)
+        if any("\\" in ref or ":" in ref for ref in files):
+            raise ValueError("Use portable artifact names without backslashes or colons")
         if args.entry not in files:
             raise ValueError("--entry must match a case-relative path (use /)")
         data = dict(schema=VERSION, id=name, parent=args.parent, entry=args.entry,
@@ -170,6 +199,8 @@ def project_context(root, args):
         return json.loads(path.read_text(encoding="utf8"))
 
     if args.command == "context" and args.topic is None:
+        if getattr(args, "check", False):
+            raise ValueError("Choose a topic for --check")
         topics = {}
         for folder in sorted(store.glob("*")):
             if folder.is_dir():
@@ -191,21 +222,31 @@ def project_context(root, args):
     if args.command == "context":
         if not history:
             raise ValueError("No saved topic: " + args.topic)
-        return [load(p) for p in history] if args.history else load(history[-1])
+        records = [load(p) for p in (history if args.history else history[-1:])]
+        if getattr(args, "check", False):
+            for item in records:
+                if "evidence_sha256" not in item or "manifests" not in item:
+                    raise ValueError(f"Revision {item['revision']} predates evidence fingerprints")
+                if not item["evidence"] and not item["cases"]:
+                    raise ValueError("This topic revision has no supporting files or cases")
+                if evidence_hashes(root, item["evidence"]) != item["evidence_sha256"]:
+                    raise ValueError(f"Evidence changed since revision {item['revision']}")
+                if {n: digest(record_path(root, n)) for n in item["cases"]} != item["manifests"]:
+                    raise ValueError("A case manifest changed since this checkpoint")
+                for name in item["cases"]:
+                    verify(root, name)
+                item["verification"] = "recorded file hashes and case membership checked"
+        return records if args.history else records[0]
     if not args.summary.strip() or not args.next.strip():
         raise ValueError("Supply a current summary and next action (or 'none')")
     if not 0 <= args.base <= 99999998:
         raise ValueError("Invalid base revision")
     for name in args.case:
         read(root, case_id(name))
-    for ref in args.evidence:
-        path = Path(ref)
-        if path.is_absolute() or path.drive or ".." in path.parts:
-            raise ValueError("Evidence must be a study-relative file")
-        if not directory(root, ref).is_file():
-            raise ValueError("Missing evidence: " + ref)
     payload = dict(topic=args.topic, kind=args.kind, summary=args.summary.strip(),
-                   next=args.next.strip(), cases=args.case, evidence=args.evidence)
+                   next=args.next.strip(), cases=args.case, evidence=args.evidence,
+                   manifests={n: digest(record_path(root, n)) for n in args.case},
+                   evidence_sha256=evidence_hashes(root, args.evidence))
     if history:
         last = load(history[-1])
         if all(last.get(k) == v for k, v in payload.items()) and args.base in (revision, revision-1):
@@ -225,6 +266,7 @@ def main():
     ctx = sub.add_parser("context", help="List topic summaries, cases and roles, or read one topic")
     ctx.add_argument("topic", nargs="?", type=case_id)
     ctx.add_argument("--history", action="store_true")
+    ctx.add_argument("--check", action="store_true", help="Recheck the referenced case manifests and evidence bytes")
     cp = sub.add_parser("checkpoint", help="Append the current topic state after a material change")
     cp.add_argument("topic", type=case_id)
     cp.add_argument("--base", type=int, required=True, help="Last revision read, or 0 for a new topic")
@@ -239,6 +281,7 @@ def main():
         if command == "select":
             cmd.add_argument("id")
             cmd.add_argument("--reason", required=True)
+            cmd.add_argument("--base", type=int, help="Require the last role revision read (0 for a new role)")
     for command in ("register", "resolve", "verify"):
         cmd = sub.add_parser(command)
         cmd.add_argument("id")
@@ -248,7 +291,7 @@ def main():
             cmd.add_argument("--note", required=True)
     try:
         print(json.dumps(execute(parser.parse_args()), ensure_ascii=False, indent=2))
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps(dict(error=str(exc)), ensure_ascii=False), file=sys.stderr)
         return 1
     return 0
