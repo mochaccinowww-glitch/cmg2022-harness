@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "solver": "Teaching export B",
+  "version": "handmade-1",
+  "source": "export.csv",
+  "well": "producer-1",
+  "cell": "observation-1",
+  "boundary": "whole closed model",
+  "component": "carbon dioxide",
+  "accounting": "closed_nonreactive_all_phases",
+  "pressure_datum": "absolute at 2500 m TVDSS",
+  "standard_conditions": "15 C, 101.325 kPa absolute, single flash",
+  "time_origin": "simulation start",
+  "sampling": "instantaneous report at interval end",
+  "start_day": 10,
+  "end_day": 12,
+  "min_oil_sm3_d": 0.01,
+  "saturation_tol": 1e-06,
+  "balance_tol_kg": 0.001,
+  "tolerance_basis": "Artificial exact fixture for rounding tests only",
+  "columns": {
+    "time": [
+      "elapsed_h",
+      "h"
+    ],
+    "bhp": [
+      "pressure",
+      "MPa"
+    ],
+    "oil": [
+      "oil_hour",
+      "sm3/h"
+    ],
+    "gas": [
+      "gas_hour",
+      "sm3/h"
+    ],
+    "control": [
+      "active",
+      "actual"
+    ],
+    "sw": [
+      "water",
+      "%"
+    ],
+    "so": [
+      "oil",
+      "%"
+    ],
+    "sg": [
+      "gas",
+      "%"
+    ],
+    "injected": [
+      "in_mass",
+      "t"
+    ],
+    "produced": [
+      "out_mass",
+      "t"
+    ],
+    "inventory": [
+      "inventory",
+      "t"
+    ]
+  }
+}
