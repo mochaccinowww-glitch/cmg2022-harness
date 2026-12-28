@@ -1,7 +1,17 @@
 ---
 name: cmg2022-harness
-description: Organize and audit local CMG 2022 WinProp, GEM, Results and CMOST studies. Use for case lineage, controlled numerical experiments, history matching evidence, native deliverables and restartable research handoffs.
+description: Plan, review and resume CMG 2022 WinProp, GEM, Results and CMOST studies. Use for reservoir modeling, controlled experiments, tiered multi-agent review, GEM batch recovery, source tracing, physical checks and cross-solver export comparisons.
 ---
+
+## 接手与分工
+
+用户给出一个问题、一份文件或一个项目目录即可开始。先确认本次范围及已有证据。单点问题直接回答。多工况数值比较、机理归因、判据和复杂交付核查按[协作分工](references/team.md)执行。综合任务默认标准档（含主线程最多 8 人），另有经济档（4 人）和高效率档（12 人）。用户指定优先。宿主支持且允许派工时实际安排两名独立审查者，分别复算和寻找反例，主线程依据原始材料裁决。标明实际分工、受限环节及未决问题。
+
+遇到运行失败、数据漂移、迁移或不同求解器对照时，读[可靠性与物理核查](references/verification.md)。任务只读时在回答中给出核查结果和下一步。只复制 skill 时可沿用现有接口或按表手工核查，配套 Python 命令位于完整工具包。
+
+## 从建模到研究交付
+
+用户要建模、设计试验或扩批时，读取 [分阶段工作说明](references/model-to-study.md)，从现有证据所达到的阶段进入。交付各阶段可核查的输入、输出和待决问题。在完整仓库使用 batch.py 默认预览已登记的输入清单，仅在执行范围明确且软件接口已验证时加 --execute。单独安装本技能时，执行器需从完整包取得；也可沿用用户已经验收的调度器。每批结束后分别报告已准备、已启动、已生成输出和已物理验收的算例，按主题保存反馈。
 
 ## 直接接入工程或单文件
 
@@ -27,7 +37,7 @@ description: Organize and audit local CMG 2022 WinProp, GEM, Results and CMOST s
 
 ## 默认保存与按任务读取
 
-接手、继续或切换任务时，先执行 `python harness.py --project study context` 看主题、算例和当前角色。将 study 替换为实际研究目录。只读取与本轮工作有关的主题，例如 `context fluid`、`context history-match` 或 `context report`；需要追溯纠正经过才加 `--history`。打开已选文件前运行 `current ROLE` 做完整性核查。旧研究没有主题时，按需读取已有交接页，并在首次实质进展后建立主题。
+使用完整工具包接手已登记的研究时，先执行 `python harness.py --project study context`，将 study 换成实际目录。按本轮任务读取相关主题和 `current ROLE`。需要核验证据时加 `context TOPIC --check`，追溯修订时用 `--history`。新打开的附件可直接分析。已有项目使用其原有接口。未提供工程且只说“开始”时运行 `python start.py`。
 
 默认在交付前记录本轮实质变化：新增或修正经核实的结果、用户明确的反馈或决策、交付物变化、阻塞、暂停及恢复点。按主题执行 `checkpoint TOPIC --base N --kind KIND --summary "当前已知状态" --next "下一项动作"`。N 取上次读取的修订号，新主题为 0；按需附 `--case ID` 和 `--evidence 项目相对路径`。保存完整、简短的当前主题摘要及仍相关的依据。收到纠正时说明修正了什么、依据是谁的指示或哪份数据，区分待验证解释与已核实结果。多主题变化分开保存。再读一次该主题，核对修订号与恢复动作；失败就报告具体原因。重复查询、措辞闲聊不写快照，用户要求只读时尊重该范围。遇到版本冲突先重读并合并，保留过往修订。算例登记和基准选择直接反映在主题总览中；checkpoint 不授予运行权限，也不切换基准。
 
